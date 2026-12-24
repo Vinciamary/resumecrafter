@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RESUME CRAFTER</title>
+<meta name="claude:search" content="RESUME CRAFTER is an online resume builder with ten A4 templates, live preview and PDF export. Visitors write, save and edit resumes. Navy, white and muted gold design.">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--soft:#f3f5f9;--ink:#14213d;--mute:#56617a;--line:#dbe0ea;--navy:#14213d;--gold:#b08d45;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1426;--soft:#131d35;--ink:#eef1f8;--mute:#a5aec4;--line:#2a3654;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1426;--soft:#131d35;--ink:#eef1f8;--mute:#a5aec4;--line:#2a3654;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Source Sans 3',system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.15;margin:0 0 12px}h1{font-size:clamp(2.2rem,5vw,3.8rem)}h2{font-size:1.9rem}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:14px 5%;background:var(--navy);color:#fff}nav a{color:#fff;text-decoration:none}nav b{font:500 1.35rem Newsreader,serif;margin-right:auto}
+main{max-width:1240px;margin:auto;padding:28px 5%}
+.btn,button,select{font:600 .95rem 'Source Sans 3',sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;border-radius:4px;cursor:pointer;text-decoration:none;display:inline-block}
+.gold{background:var(--gold);border-color:var(--gold);color:#14213d}button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}label{display:block;font-size:.9rem;color:var(--mute);margin:8px 0}
+.grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:48px;align-items:center;padding:30px 0 50px}
+.box{border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;background:var(--soft)}
+svg.page{width:100%;background:#fff;box-shadow:0 8px 30px #0003;display:block;margin-bottom:16px}
+.build{display:grid;grid-template-columns:1fr 1fr;gap:28px}.side{position:sticky;top:8px;align-self:start;max-height:96vh;overflow:auto}
+.cta{background:var(--navy);color:#fff;padding:36px;border-radius:6px;margin-top:40px}p{color:var(--mute)}.cta p{color:#cbd2e2}
+@media(max-width:800px){.hero,.build{grid-template-columns:1fr}.side{position:static;max-height:none}}
+</style></head><body>
+<nav><b>RESUME CRAFTER</b><a href="#templates">Templates</a><a href="#dashboard">My resumes</a><a href="#profile">Profile</a><a href="#login">Sign in</a><a href="#register">Register</a></nav>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),uid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TPL={classic:['Classic ATS','times'],modern:['Modern Professional','helvetica'],minimal:['Minimalist','helvetica'],executive:['Executive','times'],graduate:['Graduate / Fresher','helvetica'],photo:['Photo Profile','helvetica'],pleft:['Photo Left','helvetica'],pcenter:['Photo Centered','times'],pbanner:['Photo Banner','helvetica'],pside:['Photo Sidebar','helvetica']};
+const TYPES={summary:['Professional summary'],experience:['Work experience','Job title','Company'],education:['Education','Degree','School'],skills:['Skills'],projects:['Projects','Project name','Tools or link'],certifications:['Certifications','Certificate','Issuer'],languages:['Languages']};
+const plain=t=>['summary','skills','languages'].includes(t);
+const item=(h='',s='',d='',t='')=>({h,s,d,t});
+const sec=(type,items)=>({type,title:TYPES[type][0],items:items||[item()]});
+const sample=()=>({id:uid(),title:'Sample resume',tpl:'modern',p:{name:'Priya Raman',title:'Junior Software Developer',email:'priya@example.com',phone:'+91 90000 00000',location:'Coimbatore, India',link:'github.com/priya-example'},sections:[
+sec('summary',[item('','','','Computer science graduate who builds clear, reliable web applications and enjoys turning user feedback into working features.')]),
+sec('experience',[item('Software Intern','Example Labs','Jan 2026 – Jun 2026','Built dashboard screens used by the support team.\nWrote tests that caught errors before release.')]),
+sec('education',[item('B.E. Computer Science','Example College of Engineering','2022 – 2026','CGPA 8.4 / 10')]),
+sec('skills',[item('','','','JavaScript, React, Python, SQL, Git')]),
+sec('projects',[item('Campus Events App','React, Firebase','2025','Lets students find and register for events.')]),
+sec('certifications',[item('Cloud Fundamentals','Example Academy','2025')]),
+sec('languages',[item('','','','Tamil (native), English (fluent)')])]});
+const blank=()=>({id:uid(),title:'Untitled resume',tpl:'classic',p:{name:profile.name||'',title:'',email:profile.email||'',phone:'',location:'',link:''},sections:['summary','experience','education','skills'].map(t=>sec(t))});
+
+/* one layout for both preview and PDF */
+const J=window.jspdf&&window.jspdf.jsPDF;
+function layout(r){
+ const M=new J({unit:'mm',format:'a4'}),k=r.tpl,f=TPL[k][1],N='#14213d',G='#8a6a2a',mg=k=='minimal'?22:16;
+ let pages=[[]],y=mg+4;
+ const put=o=>pages[pages.length-1].push(o);
+ const room=h=>{if(y+h>297-mg){pages.push([]);y=mg+4}};
+ function text(s,size,o={}){
+  if(!s)return;M.setFont(f,o.st||'normal');M.setFontSize(size);
+  const x=o.x??mg,w=o.w??210-mg-x,lh=size*.48;
+  for(const line of M.splitTextToSize(String(s),w)){room(lh);const tw=M.getTextWidth(line);
+   put({s:line,x:o.c?105-tw/2:x,y,size,f,st:o.st||'normal',col:o.col||'#222222',w:tw});y+=lh}
+ }
+ const p=r.p,c=k=='classic'||k=='pcenter',ex=k=='executive',pb=k=='pbanner',dk=ex||pb,ph=k[0]=='p',hx={pleft:54,pbanner:54,pside:58}[k],hw=k=='photo'?138:undefined;
+ if(dk){put({rect:1,x:0,y:0,w:210,h:ex?44:52,col:N});y=ex?18:22}
+ if(k=='pcenter')y=63;
+ text(p.name,k=='minimal'?22:25,{x:hx,w:hw,c,st:k=='minimal'?'normal':'bold',col:dk?'#ffffff':c?'#000000':N});
+ text(p.title,13,{x:hx,w:hw,c,col:dk?'#d9bd7c':G});
+ text([p.email,p.phone,p.location,p.link].filter(Boolean).join('  |  '),9.5,{x:hx,w:hw,c,col:dk?'#ffffff':'#444444'});
+ if(ex)y=Math.max(y,52);
+ if(ph){const b={...{photo:{x:162,y:14},pleft:{x:16,y:14},pcenter:{x:89,y:12},pbanner:{x:16,y:6},pside:{x:11,y:14}}[k],w:32,h:40};if(p.photo)put({...b,img:1,src:p.photo});else{put({...b,rect:1,col:'#e3e6ee'});put({s:'Photo',x:b.x+11,y:b.y+21,size:10,f,st:'normal',col:'#56617a',w:10})}if(k!='pcenter')y=Math.max(y,pb?60:58);if(!pb&&k!='pside'){put({rect:1,x:mg,y:y-1,w:178,h:.8,col:G});y+=3}}
+ if(k=='modern'){put({rect:1,x:mg,y,w:178,h:.8,col:G});y+=3}
+ for(const s of r.sections){
+  const items=s.items.filter(i=>i.h||i.s||i.d||i.t);if(!items.length)continue;
+  y+=k=='minimal'?6:4;room(20);
+  let x=mg;
+  if(k=='modern'||k=='pside'){x=58;const top=y;M.setFont(f,'bold');M.setFontSize(11);M.splitTextToSize(s.title,38).forEach((l,n)=>put({s:l,x:mg,y:top+n*5,size:11,f,st:'bold',col:N,w:M.getTextWidth(l)}))}
+  else{
+   if(k=='graduate'||k=='pleft')put({rect:1,x:mg,y:y-4.8,w:210-2*mg,h:6.8,col:'#eee8d8'});
+   text(s.title,k=='minimal'?10.5:12,{x:k=='graduate'||k=='pleft'?mg+2:mg,st:'bold',col:k=='minimal'?G:c?'#000000':N});
+   if(c||dk){put({rect:1,x:mg,y:y-3.6,w:210-2*mg,h:.3,col:dk?G:'#000000'});y+=1.5}
+   else y+=1.5;
+  }
+  for(const i of items){
+   room(12);
+   text([i.h,i.s].filter(Boolean).join(', '),10.5,{x,st:'bold'});
+   text(i.d,9,{x,st:'italic',col:'#555555'});
+   String(i.t||'').split('\n').filter(l=>l.trim()).forEach(l=>text((s.type=='experience'?'• ':'')+l,10,{x}));
+   y+=1.5;
+  }
+ }
+ if(k=='pside')pages.forEach(pg=>pg.unshift({rect:1,x:0,y:0,w:54,h:297,col:'#eef0f5'}));
+ return pages;
+}
+const svg=r=>!J?'<p>The PDF library did not load. Reload the page to see the preview.</p>':layout(r).map(pg=>'<svg class="page" viewBox="0 0 210 297" role="img" aria-label="Resume page">'+pg.map(o=>o.img?`<image x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" href="${esc(o.src)}"/>`:o.rect?`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${o.col}"/>`:`<text xml:space="preserve" x="${o.x}" y="${o.y}" font-size="${o.size*.3528}" font-family="${o.f=='times'?'Times New Roman,serif':'Helvetica,Arial,sans-serif'}" font-weight="${o.st=='bold'?700:400}" font-style="${o.st=='italic'?'italic':'normal'}" fill="${o.col}" textLength="${o.w}" lengthAdjust="spacingAndGlyphs">${esc(o.s)}</text>`).join('')+'</svg>').join('');
+async function pdf(){
+ const d=new J({unit:'mm',format:'a4'});
+ layout(cur).forEach((pg,n)=>{if(n)d.addPage();for(const o of pg){if(o.img){d.addImage(o.src,'JPEG',o.x,o.y,o.w,o.h)}else if(o.rect){d.setFillColor(o.col);d.rect(o.x,o.y,o.w,o.h,'F')}else{d.setFont(o.f,o.st);d.setFontSize(o.size);d.setTextColor(o.col);d.text(o.s,o.x,o.y)}}});
+ const filename=(cur.p.name||'resume').replace(/[^\w]+/g,'-')+'.pdf';
+ try{const dl=window.claude&&await claude.use('downloads');if(dl)await dl.save({filename,data:d.output('blob')});else d.save(filename);note('PDF ready')}
+ catch(e){note('The PDF was not saved. Press Download PDF to try again.')}
+}
+
+/* storage: this device until a signed-in private database is available */
+let db,path,profile={},list=[],cur,timer,queue=Promise.resolve(),mode='Saved on this device only';
+const local=()=>{try{return JSON.parse(localStorage.rc||'{}')}catch(e){return{}}};
+const keep=o=>{try{localStorage.rc=JSON.stringify(o);return true}catch(e){return false}};
+function note(m){const n=$('#note');if(n)n.textContent=m}
+function init(){const l=local();list=l.list||[];profile=l.profile||{}}
+async function cloud(){
+ try{
+  const d=window.claude&&await claude.use('db'),u=d&&await claude.use('user'),id=u&&await u.id();if(!id)return;
+  const snap=await d.collection('data/users/'+id).get();
+  db=d;path='data/users/'+id;mode='Saved privately to your account';
+  for(const x of snap.docs){const v=JSON.parse(x.data().json);if(x.id=='profile')profile=v;else{list=list.filter(r=>r.id!=v.id);list.push(v)}}
+  if(cur&&!cur.updated)cur=null;
+  if(!cur||!/builder|preview/.test(location.hash))route();else note(mode);
+ }catch(e){note('Account storage unavailable. Saving on this device.')}
+}
+function store(id,val){
+ const l=local();l.list=(l.list||[]).filter(r=>r.id!=id);
+ if(!db){if(id=='profile')l.profile=val;else if(val)l.list.push(val);note(keep(l)?mode:'Could not save. Download the PDF to keep your work.');return}
+ const ref=db.doc(path+'/'+id),data=val&&{json:JSON.stringify(val)};
+ queue=queue.then(()=>val?ref.set(data):ref.delete()).then(()=>{keep(l);note(mode)}).catch(()=>note('Save failed. Press Save to retry.'));
+}
+function save(){clearTimeout(timer);if(!cur)return;cur.updated=Date.now();list=list.filter(r=>r.id!=cur.id);list.push(cur);store(cur.id,cur)}
+const open=r=>{cur=r;location.hash='builder'};
+
+/* views */
+const btn=(a,label,cls='',extra='')=>`<button class="${cls}" data-a="${a}" ${extra}>${label}</button>`;
+const field=(label,val,key,area)=>`<label>${label}${area?`<textarea rows="3" data-k="${key}">${esc(val)}</textarea>`:`<input data-k="${key}" value="${esc(val)}">`}</label>`;
+const picker=()=>`<select id="tpl" aria-label="Template">${Object.entries(TPL).map(([k,v])=>`<option value="${k}" ${cur.tpl==k?'selected':''}>${v[0]}</option>`).join('')}</select>`;
+const gallery=()=>'<div class="grid">'+Object.entries(TPL).map(([k,v])=>`<div>${svg({...sample(),tpl:k})}<h3>${v[0]}</h3>${btn('use','Use this template','',`data-v="${k}"`)}</div>`).join('')+'</div>';
+function form(){
+ const P={name:'Full name',title:'Professional title',email:'Email',phone:'Phone',location:'Location',link:'Website or profile link'};
+ $('#form').innerHTML=`<div class="box">${field('Resume name (optional)',cur.title,'title')}<p>A label to tell your saved resumes apart. It isn’t printed on your resume or PDF.</p><h3>Personal information</h3>${Object.entries(P).map(([k,l])=>field(l,cur.p[k],'p.'+k)).join('')}<label>Photo (shown in the photo templates)<input type="file" id="photo" accept="image/*"></label>${cur.p.photo?btn('rmphoto','Remove photo'):''}</div>`+
+ cur.sections.map((s,a)=>{const T=TYPES[s.type];return `<div class="box"><div class="row">${btn('up','↑','',`data-s="${a}" aria-label="Move section up"`)}${btn('down','↓','',`data-s="${a}" aria-label="Move section down"`)}${btn('delsec','Delete section','',`data-s="${a}"`)}</div>${field('Section heading',s.title,`sections.${a}.title`)}`+
+ s.items.map((i,b)=>{const q=`sections.${a}.items.${b}.`;return (plain(s.type)?field(T[0],i.t,q+'t',1):field(T[1],i.h,q+'h')+field(T[2],i.s,q+'s')+field('Dates',i.d,q+'d')+field('Description (one point per line)',i.t,q+'t',1)+`<div class="row">${btn('iup','Move entry up','',`data-s="${a}" data-i="${b}"`)}${btn('delitem','Delete entry','',`data-s="${a}" data-i="${b}"`)}</div>`)}).join('')+
+ (plain(s.type)?'':btn('additem','Add entry','',`data-s="${a}"`))+
+ (s.type=='summary'?btn('ai','Suggest summary with AI','',`data-s="${a}"`)+'<p></p><p>Sends your job title and resume sections (not your name or contact fields) to Google Gemini.</p>':s.type=='experience'?' '+btn('','Improve description (AI not connected yet)','','disabled'):'')+'</div>'}).join('')+
+ `<select id="addsec" aria-label="Add section"><option value="">Add a section…</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select>`;
+}
+const draw=()=>{const e=$('#pv');if(e)e.innerHTML=svg(cur)};
+const V={
+home:()=>`<div class="hero"><div><h1>A resume that reads as well as your work</h1><p>For students, fresh graduates and professionals. Write once, switch between ten A4 templates and download a PDF. No subscription needed.</p><div class="row">${btn('new','Create my resume','gold')}${btn('sample','Try with sample data')}</div></div><div>${svg({...sample(),tpl:'executive'})}</div></div>
+<div class="grid">${[['Live preview','See the page change as you type, then download exactly that layout.'],['Your order','Add, rename, reorder or remove any section.'],['Ten templates','Switch designs without retyping anything.']].map(f=>`<div class="box"><h3>${f[0]}</h3><p>${f[1]}</p></div>`).join('')}</div><h2 style="margin-top:40px">Templates</h2>${gallery()}<div class="cta"><h2>Start your resume today</h2><p>Free to create, save and export.</p>${btn('new','Create my resume','gold')}</div>`,
+templates:()=>'<h1>Choose a template</h1>'+gallery(),
+login:()=>auth('Sign in'),register:()=>auth('Create your account'),
+dashboard:()=>`<h1>My resumes</h1><p id="note">${mode}</p><div class="row">${btn('new','New resume','gold')}${btn('sample','Add sample resume')}</div><br>${list.length?'<div class="grid">'+[...list].sort((a,b)=>b.updated-a.updated).map(r=>`<div>${svg(r)}<h3>${esc(r.title)}</h3><div class="row">${btn('edit','Edit','',`data-v="${esc(r.id)}"`)}${btn('copy','Duplicate','',`data-v="${esc(r.id)}"`)}${btn('del','Delete','',`data-v="${esc(r.id)}"`)}</div></div>`).join('')+'</div>':'<p>No saved resumes yet. Start a new one or add the sample.</p>'}`,
+builder:()=>`<div class="row">${picker()}${btn('save','Save','gold')}${btn('pdf','Download PDF')}<a class="btn" href="#preview">Full preview</a><span id="note">${mode}</span></div><br><div class="build"><div id="form"></div><div class="side" id="pv"></div></div>`,
+preview:()=>`<div style="max-width:794px;margin:auto"><div class="row">${picker()}<a class="btn" href="#builder">Back to editing</a>${btn('pdf','Download PDF','gold')}<span id="note"></span></div><br><div id="pv"></div></div>`,
+profile:()=>`<div style="max-width:480px"><h1>Profile and settings</h1><p id="note">${mode}</p>${field('Name',profile.name,'name')}${field('Email',profile.email,'email')}<p>These fill in new resumes.</p><div class="row">${btn('prof','Save profile','gold')}${btn('wipe','Delete all my resumes')}</div></div>`
+};
+const auth=h=>`<div style="max-width:480px;margin:auto"><h1>${h}</h1><p>Accounts are not set up yet. Your resumes stay in this browser.</p><p id="note">${mode}</p>${field('Your name',profile.name,'name')}${field('Email for your resumes',profile.email,'email')}${btn('prof','Continue','gold')}</div>`;
+function route(){
+ let h=location.hash.slice(1);if(!V[h])h='home';
+ if(/builder|preview/.test(h)&&!cur)cur=[...list].sort((a,b)=>b.updated-a.updated)[0]||sample();
+ app.innerHTML=V[h]();if(h=='builder')form();draw();scrollTo(0,0);
+}
+app.addEventListener('input',e=>{
+ const k=e.target.dataset.k;if(!k||!$('#form'))return;
+ const parts=k.split('.'),last=parts.pop();parts.reduce((o,x)=>o[x],cur)[last]=e.target.value;
+ draw();note('Unsaved changes');clearTimeout(timer);timer=setTimeout(save,1200);
+});
+app.addEventListener('change',e=>{
+ if(e.target.id=='photo'&&e.target.files[0]){const r=cur,im=new Image(),u=URL.createObjectURL(e.target.files[0]);
+  im.onload=()=>{const c=document.createElement('canvas');c.width=320;c.height=400;const g=c.getContext('2d'),z=Math.max(320/im.width,400/im.height);g.fillStyle='#fff';g.fillRect(0,0,320,400);g.drawImage(im,(320-im.width*z)/2,(400-im.height*z)/2,im.width*z,im.height*z);r.p.photo=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(u);if(cur===r){if($('#form'))form();draw();save()}};
+  im.onerror=()=>note('That image could not be read. Try a JPG or PNG.');im.src=u}
+ if(e.target.id=='tpl'){cur.tpl=e.target.value;draw();save()}
+ if(e.target.id=='addsec'&&e.target.value){cur.sections.push(sec(e.target.value));form();draw();save()}
+});
+const swap=(a,i,j)=>{if(j>=0&&j<a.length)[a[i],a[j]]=[a[j],a[i]]};
+app.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const {a,v}=b.dataset,s=+b.dataset.s,i=+b.dataset.i,found=list.find(r=>r.id==v);
+ if(/^(del|delsec|delitem|wipe)$/.test(a)&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Press again to delete';return}
+ if(a=='new'){open(blank());save()}
+ else if(a=='sample'){open(sample());save()}
+ else if(a=='use'){const r=cur||blank();r.tpl=v;open(r);save()}
+ else if(a=='edit')open(found);
+ else if(a=='copy'){cur={...structuredClone(found),id:uid(),title:found.title+' copy'};save();route()}
+ else if(a=='del'){list=list.filter(r=>r.id!=v);if(cur&&cur.id==v){clearTimeout(timer);cur=null}store(v);route()}
+ else if(a=='wipe'){clearTimeout(timer);list.forEach(r=>store(r.id));list=[];cur=null;note('All resumes deleted')}
+ else if(a=='prof'){app.querySelectorAll('[data-k]').forEach(x=>profile[x.dataset.k]=x.value);store('profile',profile);if(/login|register/.test(location.hash))location.hash='dashboard'}
+ else if(a=='save')save();
+ else if(a=='pdf')pdf();
+ else if(a=='ai')suggest(b,s);
+ else{const S=cur.sections;
+  if(a=='rmphoto')delete cur.p.photo;
+  if(a=='useai')S[s].items[0].t=sug;
+  if(a=='up')swap(S,s,s-1);if(a=='down')swap(S,s,s+1);if(a=='delsec')S.splice(s,1);
+  if(a=='additem')S[s].items.push(item());if(a=='iup')swap(S[s].items,i,i-1);if(a=='delitem')S[s].items.splice(i,1);
+  form();draw();save()}
+});
+let sug='';
+async function suggest(b,s){
+ const out=b.nextElementSibling,parts=cur.sections.filter(x=>x.type!='summary').map(x=>({section:x.type,items:x.items.filter(i=>i.h||i.s||i.t)})).filter(x=>x.items.length);
+ if(!cur.p.title&&!parts.length){out.textContent='Add a job title, skills or experience first.';return}
+ b.disabled=true;out.textContent='Writing…';
+ try{
+  const res=await fetch('/api/summary',{method:'POST',body:JSON.stringify({title:cur.p.title,parts})}),d=await res.json();
+  if(!res.ok)out.textContent=d.error;else{sug=d.text;out.innerHTML=esc(sug)+'<br>'+btn('useai','Use this summary','gold',`data-s="${s}"`)}
+ }catch(e){out.textContent='Could not reach the AI service. Try again.'}
+ b.disabled=false;
+}
+addEventListener('hashchange',route);init();route();cloud();
+</script></body></html>
